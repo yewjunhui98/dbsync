@@ -1,0 +1,31 @@
+{
+  "source": {
+    "server": "<source_sql_server_host>",
+    "port": 1433,
+    "database": "<source_database_name>",
+    "auth_mode": "windows",
+    "username": "<domain\\\\windows_username_or_sql_user>",
+    "password": "<source_password_if_sql_auth_else_empty>",
+    "driver": "ODBC Driver 18 for SQL Server",
+    "encrypt": "yes",
+    "trust_server_certificate": "yes",
+    "timeout": 60
+  },
+  "target": {
+    "server": "<target_sql_server_host>",
+    "port": 1433,
+    "database": "<target_database_name>",
+    "auth_mode": "sql",
+    "username": "<local_sql_username>",
+    "password": "<local_sql_password>",
+    "driver": "ODBC Driver 18 for SQL Server",
+    "encrypt": "no",
+    "trust_server_certificate": "yes",
+    "timeout": 60
+  },
+  "recreate_target_tables": true,
+  "copy_programmable_objects": false,
+  "optimize_for_bulk_load": true,
+  "chunk_size": 10000,
+  "workers": 6
+}

@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Keep local secrets and credentials out of git
+sync_config.json
