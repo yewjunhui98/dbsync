@@ -74,9 +74,9 @@ AND EXISTS (
   SELECT 1
   FROM sys.dm_tran_locks l
   WHERE l.request_session_id = s.session_id
-    AND l.resource_database_id = DB_ID('cmt')
+    AND l.resource_database_id = DB_ID('somedb')
 );
 
 USE master;
-ALTER DATABASE [cmt] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-DROP DATABASE [cmt];
+ALTER DATABASE [somedb] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+DROP DATABASE [somedb];
