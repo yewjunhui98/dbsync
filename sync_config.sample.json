@@ -26,6 +26,7 @@
   "recreate_target_tables": true,
   "copy_programmable_objects": false,
   "optimize_for_bulk_load": true,
+  "terminate_sessions_on_exit": true,
   "chunk_size": 10000,
   "workers": 6
 }

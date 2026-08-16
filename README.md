@@ -50,6 +50,9 @@ python sync_mssql.py --config sync_config.json
 - `optimize_for_bulk_load`:
   - `true`: temporarily switches target DB recovery model to `SIMPLE` during load, then restores it
   - `false`: leaves recovery model unchanged
+- `terminate_sessions_on_exit`:
+  - `true`: kills leftover sessions created by this script's app name on target server
+  - `false`: leaves any idle script sessions as-is
 - `chunk_size`: rows per insert batch (try 2000~20000)
 - `workers`: parallel table copy worker count (start with 4~6, raise carefully)
 

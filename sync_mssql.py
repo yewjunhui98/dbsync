@@ -7,6 +7,10 @@ from typing import Any
 
 import pyodbc
 
+pyodbc.pooling = False
+
+APP_NAME = "dbsync_mssql_sync"
+
 
 @dataclass
 class BulkLoadSession:
@@ -42,6 +46,7 @@ def build_connection_string(config: DbConfig, master_db: bool = False) -> str:
         f"Encrypt={config.encrypt};"
         f"TrustServerCertificate={config.trust_server_certificate};"
         f"Connection Timeout={config.timeout};"
+        f"APP={APP_NAME};"
     )
 
     if config.auth_mode.lower() == "windows":
@@ -116,6 +121,29 @@ def end_bulk_load_session(target_cfg: DbConfig, session: BulkLoadSession) -> Non
         set_recovery_model(target_cfg, session.original_recovery_model)
     except pyodbc.Error as exc:
         print(f"[WARN] Could not restore recovery model: {exc}")
+
+
+def terminate_app_sessions(target_cfg: DbConfig) -> None:
+    try:
+        with get_connection(target_cfg, autocommit=True, master_db=True) as conn:
+            cur = conn.cursor()
+            rows = cur.execute(
+                """
+                SELECT session_id
+                FROM sys.dm_exec_sessions
+                WHERE session_id <> @@SPID
+                  AND program_name = ?
+                """,
+                APP_NAME,
+            ).fetchall()
+            session_ids = [int(row.session_id) for row in rows]
+            if not session_ids:
+                return
+            print(f"[INFO] Closing {len(session_ids)} leftover app session(s)...")
+            for session_id in session_ids:
+                cur.execute(f"KILL {session_id};")
+    except pyodbc.Error as exc:
+        print(f"[WARN] Could not terminate leftover app sessions: {exc}")
 
 
 def fetch_table_names(conn: pyodbc.Connection) -> list[tuple[str, str]]:
@@ -564,6 +592,7 @@ def main() -> None:
     recreate_target_tables = bool(config.get("recreate_target_tables", True))
     copy_objects = bool(config.get("copy_programmable_objects", False))
     optimize_for_bulk_load = bool(config.get("optimize_for_bulk_load", True))
+    terminate_sessions_on_exit = bool(config.get("terminate_sessions_on_exit", True))
 
     started = time.time()
     tables: list[tuple[str, str]] = []
@@ -627,6 +656,8 @@ def main() -> None:
             except pyodbc.Error as exc:
                 print(f"[WARN] Could not re-enable constraints automatically: {exc}")
         end_bulk_load_session(target_cfg, bulk_session)
+        if terminate_sessions_on_exit:
+            terminate_app_sessions(target_cfg)
 
     elapsed = time.time() - started
     print(f"[DONE] Synced {len(tables)} tables and {total_rows} rows in {elapsed:.1f}s.")
